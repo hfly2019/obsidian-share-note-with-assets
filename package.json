@@ -1,0 +1,26 @@
+{
+  "name": "share-note-with-assets",
+  "version": "1.0.0",
+  "description": "Export and import notes with attachments in a dedicated assets folder, keeping link formats aligned with your Obsidian settings.",
+  "main": "main.js",
+  "type": "module",
+  "scripts": {
+    "dev": "node esbuild.config.mjs",
+    "build": "node esbuild.config.mjs production"
+  },
+  "keywords": [
+    "obsidian",
+    "obsidian-plugin",
+    "export",
+    "import",
+    "assets"
+  ],
+  "author": "Antigravity",
+  "license": "MIT",
+  "devDependencies": {
+    "@types/node": "^22.10.1",
+    "esbuild": "^0.24.0",
+    "obsidian": "^1.7.2",
+    "typescript": "^5.7.2"
+  }
+}

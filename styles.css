@@ -1,0 +1,143 @@
+/* Share Note with Assets Plugin Styles */
+
+/* Status Card */
+.share-note-status-card {
+  background: var(--background-secondary);
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 24px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.share-note-status-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.share-note-status-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 1.05em;
+  color: var(--text-normal);
+}
+
+.share-note-status-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.share-note-status-item {
+  background: var(--background-primary);
+  border: 1px solid var(--background-modifier-border-focus);
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.share-note-status-item-label {
+  font-size: 0.8em;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.share-note-status-item-value {
+  font-family: var(--font-monospace);
+  font-size: 0.9em;
+  color: var(--text-accent);
+  word-break: break-all;
+}
+
+.share-note-status-source {
+  font-size: 0.75em;
+  color: var(--text-faint);
+  margin-top: 2px;
+}
+
+/* Modals */
+.share-note-modal {
+  padding: 8px;
+}
+
+.share-note-modal-title {
+  font-size: 1.25em;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.share-note-info-box {
+  background-color: var(--background-secondary);
+  border-radius: 6px;
+  padding: 12px 14px;
+  margin-bottom: 18px;
+  font-size: 0.9em;
+  color: var(--text-muted);
+  border-left: 3px solid var(--interactive-accent);
+  line-height: 1.5;
+}
+
+.share-note-tip-box {
+  background-color: var(--background-secondary-alt);
+  border-radius: 6px;
+  padding: 10px 14px;
+  margin-top: 10px;
+  margin-bottom: 15px;
+  font-size: 0.85em;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.share-note-history-list {
+  max-height: 120px;
+  overflow-y: auto;
+  border: 1px solid var(--background-modifier-border);
+  border-radius: 6px;
+  padding: 4px;
+  margin-bottom: 15px;
+  background-color: var(--background-primary);
+}
+
+.share-note-history-item {
+  padding: 5px 8px;
+  cursor: pointer;
+  border-radius: 4px;
+  font-size: 0.88em;
+  color: var(--text-muted);
+  font-family: var(--font-monospace);
+}
+
+.share-note-history-item:hover {
+  background-color: var(--background-modifier-hover);
+  color: var(--text-normal);
+}
+
+.share-note-modal-buttons {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+/* Section Dividers */
+.share-note-section-heading {
+  margin-top: 28px;
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--background-modifier-border);
+  font-size: 1.15em;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
