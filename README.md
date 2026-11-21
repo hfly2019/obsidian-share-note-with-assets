@@ -1,40 +1,81 @@
-# Share Note with Assets (Obsidian 插件)
+# Obsidian Share Note with Assets
 
-为 Obsidian 量身打造的文章分享与迁移助手，支持自动读取库中的附件路径与命名规则，导出与导入均严格遵循配置。
+<div align="center">
 
-## 🌟 核心功能
+[![GitHub Release](https://img.shields.io/github/v/release/hfly2019/obsidian-share-note-with-assets?style=flat-square)](https://github.com/hfly2019/obsidian-share-note-with-assets/releases)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg?style=flat-square)](LICENSE)
+[![Obsidian Min Version](https://img.shields.io/badge/Obsidian-%3E%3D1.5.0-purple.svg?style=flat-square)](https://obsidian.md)
 
-1. **自动读取 Obsidian 附件路径与命名设置**
-   - 自动检测并读取库中的附件配置（优先读取 `Custom Attachment Location`、`Image Converter` 插件规则，或 Obsidian 原生设置）。
-   - **附件路径规则**：自动读取如 `assets/{date:YYYYMM}/{date:YYYYMMDD}`，导出和导入时严格保留日期分层目录，不再生硬拍平。
-   - **附件命名规则**：自动读取如 `att_{date:YYYYMMDDHHmmss}_{random}`，导出时保持命名规范统一。
-   - **链接语法与相对路径**：自动识别 Wiki 内部链接 (`![[...]]`) 或标准 Markdown 链接 (`![](...)`)，精准对齐库设置。
+**[English](README.md) | [中文说明文档](README_CN.md)**
 
-2. **导出至指定目录**
-   - 在目标目录下生成包含独立附件层级的分享包：
-     ```text
-     导出目录/
-     └── 我的文章/
-         ├── 我的文章.md
-         └── assets/
-             ├── 202610/
-             │   └── 20261020/
-             │       └── att_20261020100834_fc5ee2.webp
-             └── 202611/
-                 └── 20261119/
-                     └── att_20261119101533_4438b5.jpg
-     ```
-   - 笔记内的引用路径自动重写为相对路径：
-     `![[assets/202611/20261119/att_20261119101533_4438b5.jpg]]`
-   - 正文与 Frontmatter 区域内的图片引用同步处理，外部打开或分享完全自洽。
+A streamlined Obsidian plugin to export and import Markdown articles along with companion attachments.  
+Keeps attachment links auto-aligned with your Obsidian vault conventions without breaking directory structures.
 
-3. **导入回库**
-   - 选择分享的外部 `.md` 文件或文件夹。
-   - 递归扫描并读取其 companion `assets/` 目录中的全部层级附件。
-   - 依据当前库规则将附件准确放回 `assets/YYYYMM/YYYYMMDD/` 对应层级，自动根据笔记相对层级生成 `../../../assets/...` 链接，无缝融入知识库，不破坏任何目录规范。
+</div>
 
-## 🛠 开发与构建
+---
+
+## 🌟 Key Features
+
+### 1. Zero-Friction Export to Specified Directory
+- **Extracts All Referenced Attachments**: Images, PDFs, audio, video, and documents.
+- **Auto-Detects Vault Rules**: Automatically reads attachment subfolder templates (`assets/{date:YYYYMM}/{date:YYYYMMDD}`) and naming conventions (`att_{date:YYYYMMDDHHmmss}_{random}`) configured via plugins like *Custom Attachment Location* or *Image Converter*.
+- **Direct & Clean Structure**:
+  Exports cleanly into your target directory without unnecessary nesting:
+  ```text
+  TargetDirectory/
+  ├── MyArticle.md
+  └── assets/
+      ├── 202610/20261020/att_20261020100834_fc5ee2.webp
+      └── 202611/20261119/att_20261119101533_4438b5.jpg
+  ```
+- **Automatic Link Rewriting**:
+  All attachment links (both in body text and YAML frontmatter) are rewritten to match relative paths (e.g. `![[assets/202611/20261119/att_xxx.jpg]]`), ensuring the exported note opens with full rendering in any Markdown viewer (Typora, MarkText, VS Code, GitHub).
+
+### 2. Seamless Import back into Vault
+- **Recursive Scan**: Scans external companion `assets/` folders and subdirectories.
+- **Vault Rule Compliance**: Automatically places incoming attachments into the recipient vault's designated path (e.g., `assets/YYYYMM/YYYYMMDD`).
+- **Native Link Normalization**: Converts external links into the recipient vault's preferred format (`relative` / `shortest`, `WikiLinks` / `Markdown links`).
+- **Conflict Safeguards**: Configurable conflict resolution (Safe Rename `Note (1).md`, Overwrite, or Skip).
+
+---
+
+## 🚀 Quick Access Points
+
+- **Left Ribbon Icon**: Click the Share icon for quick export or import.
+- **Command Palette (`Cmd/Ctrl + P`)**:
+  - `Export current note with assets`
+  - `Import shared note with assets`
+- **File Explorer Context Menu**:
+  - Right-click any `.md` file &rarr; `Share Note with Assets`
+  - Right-click any folder &rarr; `Import shared note into this folder`
+- **Editor Context Menu**: Right-click inside editor &rarr; `Share Note with Assets`.
+
+---
+
+## ⚙️ Configuration
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| **Default Export Directory** | *Empty* | Pre-configure an export path (e.g., `~/Downloads/Share`). Leave empty to prompt each time. |
+| **Create Note Subfolder** | `false` | **Off (Recommended)**: files go directly to the target folder; **On**: wraps into an extra note-named subfolder. |
+| **Link Syntax Style** | `Auto` | Follows vault setting (or force WikiLinks `![[...]]` or standard Markdown `![](...)`). |
+| **Default Import Location** | `Active Note's Folder` | Where imported notes are placed (`Active Folder`, `Vault Root`, or `Designated Inbox`). |
+| **Conflict Strategy** | `Rename` | Safe increment `Note (1).md`, Overwrite, or Skip. |
+| **Auto Open on Import** | `true` | Automatically opens imported notes in workspace. |
+
+---
+
+## 🛠️ Development & Building
 
 ```bash
+# Install dependencies
+npm install
+
+# Production build
 npm run build
 ```
+
+## 📄 License
+
+MIT License &copy; 2026 [hfly2019](https://github.com/hfly2019)
