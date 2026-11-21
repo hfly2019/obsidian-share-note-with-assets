@@ -1,6 +1,6 @@
 {
   "name": "share-note-with-assets",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Export and import notes with attachments in a dedicated assets folder, keeping link formats aligned with your Obsidian settings.",
   "main": "main.js",
   "type": "module",

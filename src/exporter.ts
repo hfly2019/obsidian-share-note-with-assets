@@ -1,7 +1,7 @@
-import { App, TFile } from 'obsidian';
+import { App, TFile, TFolder } from 'obsidian';
 import * as fs from 'fs';
 import * as path from 'path';
-import { ShareNoteSettings, ExportResult } from './types';
+import { ShareNoteSettings, ExportResult, FolderExportResult } from './types';
 import {
   isAttachmentFile,
   getVaultConfig,
@@ -9,7 +9,8 @@ import {
   ensureDirSync,
   sanitizeFileName,
   detectObsidianAttachmentSettings,
-  getAttachmentExportRelativePath
+  getAttachmentExportRelativePath,
+  getAllMarkdownFilesInFolder
 } from './utils';
 
 export class NoteExporter {
@@ -118,6 +119,148 @@ export class NoteExporter {
         noteFile,
         targetDir: baseTargetDir,
         exportedNotePath: '',
+        exportedAssetsCount: 0,
+        assetsFolder: '',
+        error: err.message || String(err)
+      };
+    }
+  }
+
+  /**
+   * Export an entire folder of notes and all their referenced attachments to target directory
+   */
+  async exportFolder(
+    folder: TFolder,
+    baseTargetDir: string,
+    createFolderSubfolder: boolean = true
+  ): Promise<FolderExportResult> {
+    try {
+      if (!fs.existsSync(baseTargetDir)) {
+        ensureDirSync(baseTargetDir);
+      }
+
+      // Determine final destination directory
+      let finalDir = baseTargetDir;
+      const baseDirName = path.basename(baseTargetDir);
+      if (createFolderSubfolder && baseDirName !== folder.name) {
+        finalDir = path.join(baseTargetDir, sanitizeFileName(folder.name));
+        ensureDirSync(finalDir);
+      }
+
+      // Get all markdown files in the folder
+      const noteFiles = getAllMarkdownFilesInFolder(folder);
+      if (noteFiles.length === 0) {
+        return {
+          success: false,
+          folder,
+          targetDir: finalDir,
+          exportedNotesCount: 0,
+          exportedAssetsCount: 0,
+          assetsFolder: '',
+          error: `文件夹《${folder.name}》内未找到任何 Markdown 笔记！`
+        };
+      }
+
+      // Read Obsidian attachment path & naming settings
+      const detected = detectObsidianAttachmentSettings(this.app);
+      const pathTemplate = this.settings.attachmentFolderTemplate || detected.pathTemplate;
+      const nameTemplate = this.settings.attachmentNameTemplate || detected.nameTemplate;
+      const autoRename = this.settings.autoRenameNonconformingAttachments !== false;
+      const preserveSubpaths = this.settings.preserveAssetSubpaths !== false;
+
+      // 1. First pass: Collect and copy all attachments from all notes
+      const copiedMap = new Map<string, string>(); // tfile.path -> relAssetPath (relative to finalDir)
+
+      for (const noteFile of noteFiles) {
+        const content = await this.app.vault.read(noteFile);
+        const attachments = this.collectAttachments(noteFile, content);
+
+        for (const attachment of attachments) {
+          if (!copiedMap.has(attachment.path)) {
+            const { relPath } = getAttachmentExportRelativePath(
+              attachment,
+              noteFile.basename,
+              pathTemplate,
+              nameTemplate,
+              autoRename,
+              preserveSubpaths
+            );
+
+            const destAssetFullPath = path.join(finalDir, relPath);
+            ensureDirSync(path.dirname(destAssetFullPath));
+
+            const data = await this.app.vault.readBinary(attachment);
+            fs.writeFileSync(destAssetFullPath, Buffer.from(data));
+
+            copiedMap.set(attachment.path, relPath);
+          }
+        }
+      }
+
+      // Determine target link format
+      let useWikilinks = true;
+      if (this.settings.exportLinkFormat === 'auto') {
+        const vaultUseMarkdownLinks = detected.useMarkdownLinks ?? (!!getVaultConfig(this.app, 'useMarkdownLinks'));
+        useWikilinks = !vaultUseMarkdownLinks;
+      } else if (this.settings.exportLinkFormat === 'markdown') {
+        useWikilinks = false;
+      } else {
+        useWikilinks = true;
+      }
+
+      // 2. Second pass: Rewrite links and write each markdown file
+      for (const noteFile of noteFiles) {
+        let content = await this.app.vault.read(noteFile);
+
+        // Calculate relative note path inside folder
+        let relNotePath = noteFile.name;
+        if (folder.path && folder.path !== '/') {
+          if (noteFile.path.startsWith(folder.path + '/')) {
+            relNotePath = noteFile.path.substring(folder.path.length + 1);
+          }
+        } else {
+          relNotePath = noteFile.path;
+        }
+
+        const destNoteFullPath = path.join(finalDir, relNotePath);
+        ensureDirSync(path.dirname(destNoteFullPath));
+
+        // Calculate relative path from note's directory to asset's path
+        const noteDir = path.dirname(destNoteFullPath);
+        const noteRelCopiedMap = new Map<string, string>();
+
+        for (const [vPath, relAssetPath] of copiedMap.entries()) {
+          const assetFullPath = path.join(finalDir, relAssetPath);
+          const relFromNote = path.relative(noteDir, assetFullPath).replace(/\\/g, '/');
+          noteRelCopiedMap.set(vPath, relFromNote);
+        }
+
+        content = this.rewriteLinksForExport(
+          noteFile,
+          content,
+          noteRelCopiedMap,
+          useWikilinks,
+          this.settings.relativePrefix
+        );
+
+        fs.writeFileSync(destNoteFullPath, content, 'utf-8');
+      }
+
+      return {
+        success: true,
+        folder,
+        targetDir: finalDir,
+        exportedNotesCount: noteFiles.length,
+        exportedAssetsCount: copiedMap.size,
+        assetsFolder: path.join(finalDir, 'assets')
+      };
+    } catch (err: any) {
+      console.error('Export folder error:', err);
+      return {
+        success: false,
+        folder,
+        targetDir: baseTargetDir,
+        exportedNotesCount: 0,
         exportedAssetsCount: 0,
         assetsFolder: '',
         error: err.message || String(err)

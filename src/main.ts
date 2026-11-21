@@ -47,6 +47,19 @@ export default class ShareNotePlugin extends Plugin {
 
       menu.addItem((item: MenuItem) => {
         item
+          .setTitle('导出当前文件夹及附件')
+          .setIcon('folder-up')
+          .onClick(() => {
+            const activeFile = this.app.workspace.getActiveFile();
+            const folder = activeFile?.parent || this.app.vault.getRoot();
+            if (folder instanceof TFolder) {
+              this.handleExportFolder(folder);
+            }
+          });
+      });
+
+      menu.addItem((item: MenuItem) => {
+        item
           .setTitle('导入分享笔记及附件')
           .setIcon('download')
           .onClick(() => {
@@ -73,7 +86,20 @@ export default class ShareNotePlugin extends Plugin {
       }
     });
 
-    // Command 2: Import Note
+    // Command 2: Export Current Folder
+    this.addCommand({
+      id: 'export-current-folder-with-assets',
+      name: '导出当前笔记所在文件夹及附件 (Export folder with assets)',
+      callback: () => {
+        const activeFile = this.app.workspace.getActiveFile();
+        const folder = activeFile?.parent || this.app.vault.getRoot();
+        if (folder instanceof TFolder) {
+          this.handleExportFolder(folder);
+        }
+      }
+    });
+
+    // Command 3: Import Note
     this.addCommand({
       id: 'import-shared-note-with-assets',
       name: '导入分享笔记及附件 (Import shared note with assets)',
@@ -96,6 +122,15 @@ export default class ShareNotePlugin extends Plugin {
               });
           });
         } else if (file instanceof TFolder) {
+          menu.addItem((item) => {
+            item
+              .setTitle('导出此文件夹及附件 (Export Folder)')
+              .setIcon('folder-up')
+              .setSection('action')
+              .onClick(() => {
+                this.handleExportFolder(file);
+              });
+          });
           menu.addItem((item) => {
             item
               .setTitle('导入分享笔记至此文件夹')
@@ -201,6 +236,57 @@ export default class ShareNotePlugin extends Plugin {
       ).open();
     } else {
       await executeExport(targetPath, createSub);
+    }
+  }
+
+  /**
+   * Handle exporting an entire folder
+   */
+  async handleExportFolder(folder: TFolder) {
+    const executeExport = async (destPath: string, createSub: boolean) => {
+      new Notice(`正在扫描并导出文件夹《${folder.name}》...`);
+      const result = await this.exporter.exportFolder(folder, destPath, createSub);
+      if (result.success) {
+        if (!this.settings.recentExportPaths.includes(destPath)) {
+          this.settings.recentExportPaths.unshift(destPath);
+          if (this.settings.recentExportPaths.length > 5) {
+            this.settings.recentExportPaths.pop();
+          }
+          await this.saveSettings();
+        }
+
+        const notice = new Notice(
+          `导出成功！已将文件夹《${folder.name}》（${result.exportedNotesCount} 篇笔记、${result.exportedAssetsCount} 个附件）导出至：\n${result.targetDir}\n\n(点击此处在文件管理器中打开)`,
+          10000
+        );
+        (notice as any).noticeEl.style.cursor = 'pointer';
+        (notice as any).noticeEl.onclick = () => {
+          revealInSystemFolder(result.targetDir);
+        };
+      } else {
+        new Notice(`导出失败：${result.error}`, 7000);
+      }
+    };
+
+    let targetPath = this.settings.defaultExportPath;
+    if (!targetPath) {
+      const picked = pickDirectory(undefined, `导出文件夹《${folder.name}》- 选择目标目录`);
+      if (picked) {
+        await executeExport(picked, true);
+        return;
+      }
+
+      new DirectoryPromptModal(
+        this.app,
+        targetPath,
+        true,
+        this.settings.recentExportPaths,
+        async (res) => {
+          await executeExport(res.targetPath, res.createSubfolder);
+        }
+      ).open();
+    } else {
+      await executeExport(targetPath, true);
     }
   }
 

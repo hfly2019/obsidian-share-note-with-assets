@@ -1,7 +1,7 @@
 {
   "id": "share-note-with-assets",
   "name": "Share Note with Assets",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minAppVersion": "1.5.0",
   "description": "Export and import Markdown notes with companion assets seamlessly, keeping relative links aligned with your Obsidian settings.",
   "author": "hfly2019",

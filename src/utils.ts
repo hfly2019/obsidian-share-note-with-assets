@@ -1,4 +1,4 @@
-import { App, TFile, normalizePath, moment } from 'obsidian';
+import { App, TFile, TFolder, normalizePath, moment } from 'obsidian';
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -398,3 +398,22 @@ export function ensureDirSync(dirPath: string): void {
 export function sanitizeFileName(name: string): string {
   return name.replace(/[\\/:*?"<>|]/g, '_');
 }
+
+/**
+ * Recursively collect all Markdown files inside a TFolder
+ */
+export function getAllMarkdownFilesInFolder(folder: TFolder): TFile[] {
+  const results: TFile[] = [];
+  const traverse = (current: TFolder) => {
+    for (const child of current.children) {
+      if (child instanceof TFile && (child.extension === 'md' || child.extension === 'markdown')) {
+        results.push(child);
+      } else if (child instanceof TFolder) {
+        traverse(child);
+      }
+    }
+  };
+  traverse(folder);
+  return results;
+}
+

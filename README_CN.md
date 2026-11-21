@@ -43,12 +43,14 @@
 
 ## 🚀 便捷使用入口
 
-- **左侧功能区图标 (Ribbon Icon)**：点击分享图标，快速选择导出或导入；
+- **左侧功能区图标 (Ribbon Icon)**：点击分享图标，快速选择导出当前笔记、导出当前文件夹或导入外部笔记；
 - **命令面板 (`Cmd/Ctrl + P`)**：
   - `导出当前笔记及附件 (Export current note with assets)`
+  - `导出当前笔记所在文件夹及附件 (Export folder with assets)`
   - `导入分享笔记及附件 (Import shared note with assets)`
 - **文件列表右键菜单**：
   - 右键任意 `.md` 文件 &rarr; `导出笔记及附件 (Share Note)`
+  - 右键任意文件夹 &rarr; `导出此文件夹及附件 (Export Folder)`（批量递归导出文件夹内全部笔记及引用的所有附件并自动去重）
   - 右键任意文件夹 &rarr; `导入分享笔记至此文件夹`
 - **编辑器右键菜单**：右键编辑正文 &rarr; `导出此笔记及附件`。
 

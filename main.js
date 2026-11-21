@@ -327,6 +327,20 @@ function ensureDirSync(dirPath) {
 function sanitizeFileName(name) {
   return name.replace(/[\\/:*?"<>|]/g, "_");
 }
+function getAllMarkdownFilesInFolder(folder) {
+  const results = [];
+  const traverse = (current) => {
+    for (const child of current.children) {
+      if (child instanceof import_obsidian.TFile && (child.extension === "md" || child.extension === "markdown")) {
+        results.push(child);
+      } else if (child instanceof import_obsidian.TFolder) {
+        traverse(child);
+      }
+    }
+  };
+  traverse(folder);
+  return results;
+}
 
 // src/settings.ts
 var ShareNoteSettingTab = class extends import_obsidian2.PluginSettingTab {
@@ -553,6 +567,117 @@ var NoteExporter = class {
         noteFile,
         targetDir: baseTargetDir,
         exportedNotePath: "",
+        exportedAssetsCount: 0,
+        assetsFolder: "",
+        error: err.message || String(err)
+      };
+    }
+  }
+  /**
+   * Export an entire folder of notes and all their referenced attachments to target directory
+   */
+  async exportFolder(folder, baseTargetDir, createFolderSubfolder = true) {
+    try {
+      if (!fs2.existsSync(baseTargetDir)) {
+        ensureDirSync(baseTargetDir);
+      }
+      let finalDir = baseTargetDir;
+      const baseDirName = path2.basename(baseTargetDir);
+      if (createFolderSubfolder && baseDirName !== folder.name) {
+        finalDir = path2.join(baseTargetDir, sanitizeFileName(folder.name));
+        ensureDirSync(finalDir);
+      }
+      const noteFiles = getAllMarkdownFilesInFolder(folder);
+      if (noteFiles.length === 0) {
+        return {
+          success: false,
+          folder,
+          targetDir: finalDir,
+          exportedNotesCount: 0,
+          exportedAssetsCount: 0,
+          assetsFolder: "",
+          error: `\u6587\u4EF6\u5939\u300A${folder.name}\u300B\u5185\u672A\u627E\u5230\u4EFB\u4F55 Markdown \u7B14\u8BB0\uFF01`
+        };
+      }
+      const detected = detectObsidianAttachmentSettings(this.app);
+      const pathTemplate = this.settings.attachmentFolderTemplate || detected.pathTemplate;
+      const nameTemplate = this.settings.attachmentNameTemplate || detected.nameTemplate;
+      const autoRename = this.settings.autoRenameNonconformingAttachments !== false;
+      const preserveSubpaths = this.settings.preserveAssetSubpaths !== false;
+      const copiedMap = /* @__PURE__ */ new Map();
+      for (const noteFile of noteFiles) {
+        const content = await this.app.vault.read(noteFile);
+        const attachments = this.collectAttachments(noteFile, content);
+        for (const attachment of attachments) {
+          if (!copiedMap.has(attachment.path)) {
+            const { relPath } = getAttachmentExportRelativePath(
+              attachment,
+              noteFile.basename,
+              pathTemplate,
+              nameTemplate,
+              autoRename,
+              preserveSubpaths
+            );
+            const destAssetFullPath = path2.join(finalDir, relPath);
+            ensureDirSync(path2.dirname(destAssetFullPath));
+            const data = await this.app.vault.readBinary(attachment);
+            fs2.writeFileSync(destAssetFullPath, Buffer.from(data));
+            copiedMap.set(attachment.path, relPath);
+          }
+        }
+      }
+      let useWikilinks = true;
+      if (this.settings.exportLinkFormat === "auto") {
+        const vaultUseMarkdownLinks = detected.useMarkdownLinks ?? !!getVaultConfig(this.app, "useMarkdownLinks");
+        useWikilinks = !vaultUseMarkdownLinks;
+      } else if (this.settings.exportLinkFormat === "markdown") {
+        useWikilinks = false;
+      } else {
+        useWikilinks = true;
+      }
+      for (const noteFile of noteFiles) {
+        let content = await this.app.vault.read(noteFile);
+        let relNotePath = noteFile.name;
+        if (folder.path && folder.path !== "/") {
+          if (noteFile.path.startsWith(folder.path + "/")) {
+            relNotePath = noteFile.path.substring(folder.path.length + 1);
+          }
+        } else {
+          relNotePath = noteFile.path;
+        }
+        const destNoteFullPath = path2.join(finalDir, relNotePath);
+        ensureDirSync(path2.dirname(destNoteFullPath));
+        const noteDir = path2.dirname(destNoteFullPath);
+        const noteRelCopiedMap = /* @__PURE__ */ new Map();
+        for (const [vPath, relAssetPath] of copiedMap.entries()) {
+          const assetFullPath = path2.join(finalDir, relAssetPath);
+          const relFromNote = path2.relative(noteDir, assetFullPath).replace(/\\/g, "/");
+          noteRelCopiedMap.set(vPath, relFromNote);
+        }
+        content = this.rewriteLinksForExport(
+          noteFile,
+          content,
+          noteRelCopiedMap,
+          useWikilinks,
+          this.settings.relativePrefix
+        );
+        fs2.writeFileSync(destNoteFullPath, content, "utf-8");
+      }
+      return {
+        success: true,
+        folder,
+        targetDir: finalDir,
+        exportedNotesCount: noteFiles.length,
+        exportedAssetsCount: copiedMap.size,
+        assetsFolder: path2.join(finalDir, "assets")
+      };
+    } catch (err) {
+      console.error("Export folder error:", err);
+      return {
+        success: false,
+        folder,
+        targetDir: baseTargetDir,
+        exportedNotesCount: 0,
         exportedAssetsCount: 0,
         assetsFolder: "",
         error: err.message || String(err)
@@ -1116,6 +1241,15 @@ var ShareNotePlugin = class extends import_obsidian5.Plugin {
         });
       });
       menu.addItem((item) => {
+        item.setTitle("\u5BFC\u51FA\u5F53\u524D\u6587\u4EF6\u5939\u53CA\u9644\u4EF6").setIcon("folder-up").onClick(() => {
+          const activeFile = this.app.workspace.getActiveFile();
+          const folder = activeFile?.parent || this.app.vault.getRoot();
+          if (folder instanceof import_obsidian5.TFolder) {
+            this.handleExportFolder(folder);
+          }
+        });
+      });
+      menu.addItem((item) => {
         item.setTitle("\u5BFC\u5165\u5206\u4EAB\u7B14\u8BB0\u53CA\u9644\u4EF6").setIcon("download").onClick(() => {
           this.handleImportNote();
         });
@@ -1137,6 +1271,17 @@ var ShareNotePlugin = class extends import_obsidian5.Plugin {
       }
     });
     this.addCommand({
+      id: "export-current-folder-with-assets",
+      name: "\u5BFC\u51FA\u5F53\u524D\u7B14\u8BB0\u6240\u5728\u6587\u4EF6\u5939\u53CA\u9644\u4EF6 (Export folder with assets)",
+      callback: () => {
+        const activeFile = this.app.workspace.getActiveFile();
+        const folder = activeFile?.parent || this.app.vault.getRoot();
+        if (folder instanceof import_obsidian5.TFolder) {
+          this.handleExportFolder(folder);
+        }
+      }
+    });
+    this.addCommand({
       id: "import-shared-note-with-assets",
       name: "\u5BFC\u5165\u5206\u4EAB\u7B14\u8BB0\u53CA\u9644\u4EF6 (Import shared note with assets)",
       callback: () => {
@@ -1152,6 +1297,11 @@ var ShareNotePlugin = class extends import_obsidian5.Plugin {
             });
           });
         } else if (file instanceof import_obsidian5.TFolder) {
+          menu.addItem((item) => {
+            item.setTitle("\u5BFC\u51FA\u6B64\u6587\u4EF6\u5939\u53CA\u9644\u4EF6 (Export Folder)").setIcon("folder-up").setSection("action").onClick(() => {
+              this.handleExportFolder(file);
+            });
+          });
           menu.addItem((item) => {
             item.setTitle("\u5BFC\u5165\u5206\u4EAB\u7B14\u8BB0\u81F3\u6B64\u6587\u4EF6\u5939").setIcon("download").setSection("action").onClick(() => {
               this.handleImportNote(file);
@@ -1238,6 +1388,56 @@ ${result.targetDir}
       ).open();
     } else {
       await executeExport(targetPath, createSub);
+    }
+  }
+  /**
+   * Handle exporting an entire folder
+   */
+  async handleExportFolder(folder) {
+    const executeExport = async (destPath, createSub) => {
+      new import_obsidian5.Notice(`\u6B63\u5728\u626B\u63CF\u5E76\u5BFC\u51FA\u6587\u4EF6\u5939\u300A${folder.name}\u300B...`);
+      const result = await this.exporter.exportFolder(folder, destPath, createSub);
+      if (result.success) {
+        if (!this.settings.recentExportPaths.includes(destPath)) {
+          this.settings.recentExportPaths.unshift(destPath);
+          if (this.settings.recentExportPaths.length > 5) {
+            this.settings.recentExportPaths.pop();
+          }
+          await this.saveSettings();
+        }
+        const notice = new import_obsidian5.Notice(
+          `\u5BFC\u51FA\u6210\u529F\uFF01\u5DF2\u5C06\u6587\u4EF6\u5939\u300A${folder.name}\u300B\uFF08${result.exportedNotesCount} \u7BC7\u7B14\u8BB0\u3001${result.exportedAssetsCount} \u4E2A\u9644\u4EF6\uFF09\u5BFC\u51FA\u81F3\uFF1A
+${result.targetDir}
+
+(\u70B9\u51FB\u6B64\u5904\u5728\u6587\u4EF6\u7BA1\u7406\u5668\u4E2D\u6253\u5F00)`,
+          1e4
+        );
+        notice.noticeEl.style.cursor = "pointer";
+        notice.noticeEl.onclick = () => {
+          revealInSystemFolder(result.targetDir);
+        };
+      } else {
+        new import_obsidian5.Notice(`\u5BFC\u51FA\u5931\u8D25\uFF1A${result.error}`, 7e3);
+      }
+    };
+    let targetPath = this.settings.defaultExportPath;
+    if (!targetPath) {
+      const picked = pickDirectory(void 0, `\u5BFC\u51FA\u6587\u4EF6\u5939\u300A${folder.name}\u300B- \u9009\u62E9\u76EE\u6807\u76EE\u5F55`);
+      if (picked) {
+        await executeExport(picked, true);
+        return;
+      }
+      new DirectoryPromptModal(
+        this.app,
+        targetPath,
+        true,
+        this.settings.recentExportPaths,
+        async (res) => {
+          await executeExport(res.targetPath, res.createSubfolder);
+        }
+      ).open();
+    } else {
+      await executeExport(targetPath, true);
     }
   }
   /**

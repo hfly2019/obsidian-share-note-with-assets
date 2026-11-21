@@ -42,12 +42,14 @@ Keeps attachment links auto-aligned with your Obsidian vault conventions without
 
 ## 🚀 Quick Access Points
 
-- **Left Ribbon Icon**: Click the Share icon for quick export or import.
+- **Left Ribbon Icon**: Click the Share icon for quick export (note/folder) or import.
 - **Command Palette (`Cmd/Ctrl + P`)**:
   - `Export current note with assets`
+  - `Export current folder with assets`
   - `Import shared note with assets`
 - **File Explorer Context Menu**:
   - Right-click any `.md` file &rarr; `Share Note with Assets`
+  - Right-click any folder &rarr; `Export Folder with Assets` (exports all notes in the folder and referenced assets with deduplication)
   - Right-click any folder &rarr; `Import shared note into this folder`
 - **Editor Context Menu**: Right-click inside editor &rarr; `Share Note with Assets`.
 

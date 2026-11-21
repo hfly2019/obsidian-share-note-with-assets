@@ -1,4 +1,4 @@
-import { TFile } from 'obsidian';
+import { TFile, TFolder } from 'obsidian';
 
 export type ExportLinkFormat = 'auto' | 'wikilink' | 'markdown';
 export type RelativePrefix = 'assets' | './assets';
@@ -56,6 +56,16 @@ export interface ExportResult {
   noteFile: TFile;
   targetDir: string;
   exportedNotePath: string;
+  exportedAssetsCount: number;
+  assetsFolder: string;
+  error?: string;
+}
+
+export interface FolderExportResult {
+  success: boolean;
+  folder: TFolder;
+  targetDir: string;
+  exportedNotesCount: number;
   exportedAssetsCount: number;
   assetsFolder: string;
   error?: string;
