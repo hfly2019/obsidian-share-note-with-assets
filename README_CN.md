@@ -20,7 +20,7 @@
 ### 1. 免配置一键导出至指定目录
 - **完整提取引用附件**：支持提取图片、PDF、音视频及常规文件；
 - **智能读取知识库规则**：
-  自动读取库内的分层路径规则（如 `assets/{date:YYYYMM}/{date:YYYYMMDD}`）与命名规范（如 `att_{date:YYYYMMDDHHmmss}_{random}`，兼容 *Custom Attachment Location* 与 *Image Converter* 插件）；
+  自动读取库内的分层路径规则（如 `assets/{{date:YYYYMM}}/{{date:YYYYMMDD}}`）与命名规范（如 `att_{{date:YYYYMMDDHHmmss}}_{{random:{length:6}}}`，兼容 *Custom Attachment Location* 与 *Image Converter* 插件）；
 - **扁平整洁，拒绝多余套娃**：
   文章与附件直接平铺保存在目标目录中，方便直接查看与外发：
   ```text

@@ -46,8 +46,8 @@ var DEFAULT_SETTINGS = {
   createSubfolder: false,
   exportLinkFormat: "auto",
   relativePrefix: "assets",
-  attachmentFolderTemplate: "",
-  attachmentNameTemplate: "",
+  attachmentFolderTemplate: "assets/{{date:YYYYMM}}/{{date:YYYYMMDD}}",
+  attachmentNameTemplate: "att_{{date:YYYYMMDDHHmmss}}_{{random:{length:6}}}",
   autoRenameNonconformingAttachments: true,
   preserveAssetSubpaths: true,
   recentExportPaths: [],
@@ -139,11 +139,11 @@ function detectObsidianAttachmentSettings(app) {
     if (corePath && corePath !== "/" && corePath !== ".") {
       pathTemplate = corePath;
     } else {
-      pathTemplate = "assets/{date:YYYYMM}/{date:YYYYMMDD}";
+      pathTemplate = "assets/{{date:YYYYMM}}/{{date:YYYYMMDD}}";
     }
   }
   if (!nameTemplate) {
-    nameTemplate = "att_{date:YYYYMMDDHHmmss}_{random}";
+    nameTemplate = "att_{{date:YYYYMMDDHHmmss}}_{{random:{length:6}}}";
   }
   const useMarkdownLinks = !!getVaultConfig(app, "useMarkdownLinks");
   const linkFormat = getVaultConfig(app, "newLinkFormat") || "relative";
@@ -175,13 +175,50 @@ function extractDateFromFilenameOrFile(fileName, file) {
 }
 function formatAttachmentFolderPath(template, fileName, noteBaseName, date) {
   const m = (0, import_obsidian.moment)(date);
-  let formatted = template || "assets/{date:YYYYMM}/{date:YYYYMMDD}";
+  let formatted = template || "assets/{{date:YYYYMM}}/{{date:YYYYMMDD}}";
   formatted = formatted.replace(/\{{1,2}date:([^\}]+)\}{1,2}/gi, (_, fmt) => {
     return m.format(fmt);
   });
   formatted = formatted.replace(/\{{1,2}(?:noteFileName|notename)\}{1,2}/gi, noteBaseName);
   formatted = formatted.replace(/\{{1,2}attachmentFileName\}{1,2}/gi, fileName);
   return (0, import_obsidian.normalizePath)(formatted);
+}
+function parseRandomTokenFormat(raw) {
+  const format = {
+    digits: true,
+    letters: true,
+    letterCase: "upper",
+    length: 6
+  };
+  if (!raw) return format;
+  const text = raw.trim();
+  if (/^\d+$/.test(text)) {
+    format.length = parseInt(text, 10);
+    return format;
+  }
+  const lengthMatch = text.match(/length:\s*(\d+)/i);
+  if (lengthMatch) format.length = parseInt(lengthMatch[1], 10);
+  if (/\bdigits:\s*false\b/i.test(text)) format.digits = false;
+  if (/\bletters:\s*false\b/i.test(text)) format.letters = false;
+  const caseMatch = text.match(/letterCase:\s*['"]?(lower|mixed|upper)['"]?/i);
+  if (caseMatch) format.letterCase = caseMatch[1].toLowerCase();
+  return format;
+}
+function fillRandomToken(raw) {
+  const format = parseRandomTokenFormat(raw);
+  let symbols = "";
+  if (format.digits) symbols += "0123456789";
+  if (format.letters) {
+    if (format.letterCase === "lower") symbols += "abcdefghijklmnopqrstuvwxyz";
+    else if (format.letterCase === "mixed") symbols += "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    else symbols += "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  }
+  if (!symbols) return "";
+  let result = "";
+  for (let i = 0; i < format.length; i++) {
+    result += symbols[Math.floor(Math.random() * symbols.length)];
+  }
+  return result;
 }
 function formatAttachmentFileName(template, origName, noteBaseName, date) {
   if (!template) return origName;
@@ -190,10 +227,10 @@ function formatAttachmentFileName(template, origName, noteBaseName, date) {
   const m = (0, import_obsidian.moment)(date);
   let formatted = template;
   formatted = formatted.replace(/\{{1,2}date:([^\}]+)\}{1,2}/gi, (_, fmt) => m.format(fmt));
-  formatted = formatted.replace(/\{{1,2}random(?::\{length:(\d+)\})?\}{1,2}/gi, (_, len) => {
-    const l = len ? parseInt(len, 10) : 6;
-    return Math.random().toString(16).substring(2, 2 + l);
-  });
+  formatted = formatted.replace(
+    /\{{1,2}random(?::(\{[^{}]*\}|[^}]+))?\}{1,2}/gi,
+    (_, raw) => fillRandomToken(raw)
+  );
   formatted = formatted.replace(/\{{1,2}imagename\}{1,2}/gi, base);
   formatted = formatted.replace(/\{{1,2}(?:noteFileName|notename)\}{1,2}/gi, noteBaseName);
   return formatted + ext;

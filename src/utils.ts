@@ -114,12 +114,12 @@ export function detectObsidianAttachmentSettings(app: App): DetectedObsidianSett
     if (corePath && corePath !== '/' && corePath !== '.') {
       pathTemplate = corePath;
     } else {
-      pathTemplate = 'assets/{date:YYYYMM}/{date:YYYYMMDD}';
+      pathTemplate = 'assets/{{date:YYYYMM}}/{{date:YYYYMMDD}}';
     }
   }
 
   if (!nameTemplate) {
-    nameTemplate = 'att_{date:YYYYMMDDHHmmss}_{random}';
+    nameTemplate = 'att_{{date:YYYYMMDDHHmmss}}_{{random:{length:6}}}';
   }
 
   const useMarkdownLinks = !!getVaultConfig(app, 'useMarkdownLinks');
@@ -169,7 +169,7 @@ export function formatAttachmentFolderPath(
   date: Date
 ): string {
   const m = moment(date);
-  let formatted = template || 'assets/{date:YYYYMM}/{date:YYYYMMDD}';
+  let formatted = template || 'assets/{{date:YYYYMM}}/{{date:YYYYMMDD}}';
 
   // Replace {date:FORMAT} or {{date:FORMAT}}
   formatted = formatted.replace(/\{{1,2}date:([^\}]+)\}{1,2}/gi, (_, fmt) => {
@@ -183,6 +183,56 @@ export function formatAttachmentFolderPath(
   formatted = formatted.replace(/\{{1,2}attachmentFileName\}{1,2}/gi, fileName);
 
   return normalizePath(formatted);
+}
+
+/**
+ * Random-token semantics ported from obsidian-custom-attachment-location
+ * (Templates syntax `{{random:{length:6}}}`): digits (0-9) + uppercase letters (A-Z).
+ */
+interface RandomTokenFormat {
+  digits: boolean;
+  letters: boolean;
+  letterCase: 'lower' | 'mixed' | 'upper';
+  length: number;
+}
+
+function parseRandomTokenFormat(raw?: string): RandomTokenFormat {
+  const format: RandomTokenFormat = {
+    digits: true,
+    letters: true,
+    letterCase: 'upper',
+    length: 6
+  };
+  if (!raw) return format;
+  const text = raw.trim();
+  if (/^\d+$/.test(text)) {
+    format.length = parseInt(text, 10);
+    return format;
+  }
+  const lengthMatch = text.match(/length:\s*(\d+)/i);
+  if (lengthMatch) format.length = parseInt(lengthMatch[1], 10);
+  if (/\bdigits:\s*false\b/i.test(text)) format.digits = false;
+  if (/\bletters:\s*false\b/i.test(text)) format.letters = false;
+  const caseMatch = text.match(/letterCase:\s*['"]?(lower|mixed|upper)['"]?/i);
+  if (caseMatch) format.letterCase = caseMatch[1].toLowerCase() as RandomTokenFormat['letterCase'];
+  return format;
+}
+
+function fillRandomToken(raw?: string): string {
+  const format = parseRandomTokenFormat(raw);
+  let symbols = '';
+  if (format.digits) symbols += '0123456789';
+  if (format.letters) {
+    if (format.letterCase === 'lower') symbols += 'abcdefghijklmnopqrstuvwxyz';
+    else if (format.letterCase === 'mixed') symbols += 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    else symbols += 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+  }
+  if (!symbols) return '';
+  let result = '';
+  for (let i = 0; i < format.length; i++) {
+    result += symbols[Math.floor(Math.random() * symbols.length)];
+  }
+  return result;
 }
 
 /**
@@ -205,11 +255,12 @@ export function formatAttachmentFileName(
   // Replace date formats
   formatted = formatted.replace(/\{{1,2}date:([^\}]+)\}{1,2}/gi, (_, fmt) => m.format(fmt));
 
-  // Replace random formats: {random}, {{random}}, {random:{length:6}}, {{random:{length:6}}}
-  formatted = formatted.replace(/\{{1,2}random(?::\{length:(\d+)\})?\}{1,2}/gi, (_, len) => {
-    const l = len ? parseInt(len, 10) : 6;
-    return Math.random().toString(16).substring(2, 2 + l);
-  });
+  // Replace random tokens with the same semantics as obsidian-custom-attachment-location:
+  // {{random:{length:6}}}, {{random:6}} and {{random}} all produce 0-9A-Z strings.
+  formatted = formatted.replace(
+    /\{{1,2}random(?::(\{[^{}]*\}|[^}]+))?\}{1,2}/gi,
+    (_, raw) => fillRandomToken(raw)
+  );
 
   // Replace imagename / notename
   formatted = formatted.replace(/\{{1,2}imagename\}{1,2}/gi, base);

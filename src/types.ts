@@ -11,8 +11,8 @@ export interface ShareNoteSettings {
   createSubfolder: boolean;
   exportLinkFormat: ExportLinkFormat;
   relativePrefix: RelativePrefix;
-  attachmentFolderTemplate: string; // e.g. "assets/{date:YYYYMM}/{date:YYYYMMDD}"
-  attachmentNameTemplate: string; // e.g. "att_{date:YYYYMMDDHHmmss}_{random}"
+  attachmentFolderTemplate: string; // e.g. "assets/{{date:YYYYMM}}/{{date:YYYYMMDD}}"
+  attachmentNameTemplate: string; // e.g. "att_{{date:YYYYMMDDHHmmss}}_{{random:{length:6}}}"
   autoRenameNonconformingAttachments: boolean;
   preserveAssetSubpaths: boolean;
   recentExportPaths: string[];
@@ -30,8 +30,8 @@ export const DEFAULT_SETTINGS: ShareNoteSettings = {
   createSubfolder: false,
   exportLinkFormat: 'auto',
   relativePrefix: 'assets',
-  attachmentFolderTemplate: '',
-  attachmentNameTemplate: '',
+  attachmentFolderTemplate: 'assets/{{date:YYYYMM}}/{{date:YYYYMMDD}}',
+  attachmentNameTemplate: 'att_{{date:YYYYMMDDHHmmss}}_{{random:{length:6}}}',
   autoRenameNonconformingAttachments: true,
   preserveAssetSubpaths: true,
   recentExportPaths: [],
