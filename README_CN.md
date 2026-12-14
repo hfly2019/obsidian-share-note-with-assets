@@ -80,14 +80,6 @@ npm install
 npm run build
 ```
 
-## 🙏 致谢与修复说明
-
-本插件的附件路径／命名 token 语义（`{{date:...}}` 与 `{{random:{length:6}}}`）移植自优秀的 **[Custom Attachment Location](https://github.com/mnaoumov/obsidian-custom-attachment-location)** 插件 —— 由 [RainCat1998](https://github.com/RainCat1998) 创建、[Michael Naumov / mnaoumov](https://github.com/mnaoumov) 维护（[项目主页](https://mnaoumov.dev/obsidian-custom-attachment-location/)），感谢他们的工作。
-
-**修复原因：** 本插件此前默认模板为空字符串，随机附件名使用小写十六进制，与 Custom Attachment Location 实际生成的命名规则不一致。我们按其参考实现移植了 token 行为 —— `{{date:FORMAT}}` 使用 moment.js 格式化，`{{random:{length:6}}}` 生成 6 位 `0-9A-Z` 字符 —— 使导出／导入的附件严格遵循知识库既定的附件规范。参考插件采用 MIT 许可证（允许修改），其版权与许可声明保留在 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)。
-
----
-
 ## 📄 开源许可证
 
 本项目基于 MIT 许可证开源 &copy; 2026 [hfly2019](https://github.com/hfly2019)
