@@ -19,7 +19,7 @@ Keeps attachment links auto-aligned with your Obsidian vault conventions without
 
 ### 1. Zero-Friction Export to Specified Directory
 - **Extracts All Referenced Attachments**: Images, PDFs, audio, video, and documents.
-- **Auto-Detects Vault Rules**: Automatically reads attachment subfolder templates (`assets/{{date:YYYYMM}}/{{date:YYYYMMDD}}`) and naming conventions (`att_{{date:YYYYMMDDHHmmss}}_{{random:{length:6}}}`) configured via plugins like *Custom Attachment Location* or *Image Converter*.
+- **Auto-Detects Vault Rules**: Automatically reads attachment subfolder templates (`assets/{date:YYYYMM}/{date:YYYYMMDD}`) and naming conventions (`att_{date:YYYYMMDDHHmmss}_{random}`) configured via plugins like *Custom Attachment Location* or *Image Converter*.
 - **Direct & Clean Structure**:
   Exports cleanly into your target directory without unnecessary nesting:
   ```text
