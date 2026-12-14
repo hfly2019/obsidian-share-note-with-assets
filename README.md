@@ -78,6 +78,14 @@ npm install
 npm run build
 ```
 
+## 🙏 Acknowledgements
+
+The attachment path/name token semantics in this plugin (`{{date:...}}` and `{{random:{length:6}}}`) are ported from the excellent **[Custom Attachment Location](https://github.com/mnaoumov/obsidian-custom-attachment-location)** plugin — created by [RainCat1998](https://github.com/RainCat1998) and maintained by [Michael Naumov / mnaoumov](https://github.com/mnaoumov) ([project homepage](https://mnaoumov.dev/obsidian-custom-attachment-location/)). Thanks for their work.
+
+**Why we fixed it:** this plugin previously shipped with empty default templates and generated random attachment names as lowercase hexadecimal, which did not match the naming actually produced by Custom Attachment Location. We ported the reference token behavior — `{{date:FORMAT}}` via moment.js and `{{random:{length:6}}}` as 6 characters from `0-9A-Z` — so exported/imported attachments follow the vault's exact attachment convention. The reference plugin is MIT-licensed (modification permitted); its copyright and permission notice are preserved in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
+---
+
 ## 📄 License
 
 MIT License &copy; 2026 [hfly2019](https://github.com/hfly2019)
